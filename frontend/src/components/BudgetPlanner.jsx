@@ -123,7 +123,13 @@ function money(value) {
     maximumFractionDigits: 0,
   });
 }
-
+function packageCost(name) {
+  return catalogue.reduce(
+    (total, device) =>
+      total + device.price * (packages[name][device.id] || 0),
+    0
+  );
+}
 export default function BudgetPlanner() {
   const [budget, setBudget] = useState(5000);
   const [installation, setInstallation] = useState(0);
@@ -349,7 +355,7 @@ export default function BudgetPlanner() {
             Basic lighting and household safety.
           </p>
 
-          <strong>₹3,750</strong>
+          <strong>{money(packageCost("essential"))}</strong>
 
           <button
             onClick={() =>
@@ -368,7 +374,7 @@ export default function BudgetPlanner() {
             Convenience, automation and safety.
           </p>
 
-          <strong>₹7,150</strong>
+          <strong>{money(packageCost("comfort"))}</strong>
 
           <button
             onClick={() =>
@@ -387,7 +393,7 @@ export default function BudgetPlanner() {
             Expanded automation and utilities.
           </p>
 
-          <strong>₹14,450</strong>
+          <strong>{money(packageCost("advanced"))}</strong>
 
           <button
             onClick={() =>

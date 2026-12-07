@@ -37,6 +37,7 @@ import EnergyAnalytics from "./components/EnergyAnalytics";
 import WaterManagement from "./components/WaterManagement";
 import AutomationStudio from "./components/AutomationStudio";
 import BudgetPlanner from "./components/BudgetPlanner";
+import Overview from "./components/Overview";
 import "./App.css";
 
 // ==========================================
@@ -55,7 +56,48 @@ function DeviceIcon({ type }) {
 // MAIN APPLICATION
 // ==========================================
 
+const PAGE_TITLES = {
+  dashboard: "Home Dashboard",
+  "virtual-home": "Virtual Smart Home",
+  devices: "Smart Devices",
+  energy: "Energy Analytics",
+  water: "Water Management",
+  automation: "Automation Control",
+  rules: "Automation Studio",
+  simulation: "Simulation Lab",
+  safety: "Safety Centre",
+  budget: "Budget Planner",
+  activity: "Activity History",
+};
+
+function getCurrentPage() {
+  const page = window.location.hash.slice(1);
+  return Object.hasOwn(PAGE_TITLES, page)
+    ? page
+    : "dashboard";
+}
+
 function App() {
+  const [currentPage, setCurrentPage] =
+    useState(getCurrentPage);
+
+  useEffect(() => {
+    function handleNavigation() {
+      setCurrentPage(getCurrentPage());
+      window.scrollTo(0, 0);
+    }
+
+    window.addEventListener(
+      "hashchange",
+      handleNavigation
+    );
+
+    return () => window.removeEventListener(
+      "hashchange",
+      handleNavigation
+    );
+  }, []);
+
   const [dashboard, setDashboard] = useState({});
   const [devices, setDevices] = useState([]);
   const [sensors, setSensors] = useState({});
@@ -173,7 +215,7 @@ function App() {
   // ==========================================
 
   return (
-    <div className="app-layout">
+    <div className="app-layout" data-page={currentPage}>
 
       {/* SIDEBAR */}
 
@@ -190,42 +232,42 @@ function App() {
         <p className="menu-title">WORKSPACE</p>
 
         <nav>
-          <a href="#dashboard">
+          <a href="#dashboard" className={currentPage === "dashboard" ? "active-nav" : ""}>
             <LayoutDashboard size={20} />
             Dashboard
           </a>
 
-          <a href="#virtual-home">
+          <a href="#virtual-home" className={currentPage === "virtual-home" ? "active-nav" : ""}>
             <House size={20} />
             Virtual Home
           </a>
 
-          <a href="#devices">
+          <a href="#devices" className={currentPage === "devices" ? "active-nav" : ""}>
             <Lightbulb size={20} />
             Smart Devices
           </a>
 
-          <a href="#energy">
+          <a href="#energy" className={currentPage === "energy" ? "active-nav" : ""}>
             <Zap size={20} />
             Energy Analytics
           </a>
 
-          <a href="#water"><Droplets size={20} />Water Management</a><a href="#automation">
+          <a href="#water" className={currentPage === "water" ? "active-nav" : ""}><Droplets size={20} />Water Management</a><a href="#automation" className={currentPage === "automation" ? "active-nav" : ""}>
             <Workflow size={20} />
             Automation Control
           </a>
 
-          <a href="#rules"><Workflow size={20} />Automation Studio</a><a href="#simulation">
+          <a href="#rules" className={currentPage === "rules" ? "active-nav" : ""}><Workflow size={20} />Automation Studio</a><a href="#simulation" className={currentPage === "simulation" ? "active-nav" : ""}>
             <SlidersHorizontal size={20} />
             Simulation Lab
           </a>
 
-          <a href="#safety">
+          <a href="#safety" className={currentPage === "safety" ? "active-nav" : ""}>
             <ShieldCheck size={20} />
             Safety Centre
           </a>
 
-          <a href="#budget"><Zap size={20} />Budget Planner</a><a href="#activity">
+          <a href="#budget" className={currentPage === "budget" ? "active-nav" : ""}><Zap size={20} />Budget Planner</a><a href="#activity" className={currentPage === "activity" ? "active-nav" : ""}>
             <Activity size={20} />
             Activity Logs
           </a>
@@ -252,7 +294,7 @@ function App() {
               SMART HOME MANAGEMENT
             </p>
 
-            <h1>Home Dashboard</h1>
+            <h1>{PAGE_TITLES[currentPage]}</h1>
 
             <p>
               Monitor and manage your virtual smart home.
@@ -339,6 +381,13 @@ function App() {
         </section>
 
         {/* INTERACTIVE VIRTUAL HOUSE */}
+
+        <Overview
+          sensors={sensors}
+          devices={devices}
+          connected={connected}
+          automationEnabled={automationEnabled}
+        />
 
         <VirtualHome
           devices={devices}
@@ -779,6 +828,8 @@ function App() {
 }
 
 export default App;
+
+
 
 
 
