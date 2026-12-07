@@ -227,3 +227,133 @@ def automation_control(
         db,
         get_sensor_state()
     )
+
+# ==========================================
+# CUSTOM AUTOMATION RULES
+# ==========================================
+
+from models import AutomationRule
+
+from rules import RuleCreate, RuleStatus
+
+from automation import get_automation_status
+
+
+@app.get("/automation/status")
+def automation_status():
+
+    return get_automation_status()
+
+
+@app.get("/rules")
+def get_rules(
+    db: Session = Depends(get_db)
+):
+
+    return db.query(AutomationRule).order_by(
+        AutomationRule.id
+    ).all()
+
+
+@app.post("/rules")
+def create_rule(
+    rule: RuleCreate,
+    db: Session = Depends(get_db)
+):
+
+    device = db.get(Device, rule.device_id)
+
+    if device is None:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Device not found"
+        )
+
+    limits = {
+        "temperature": (-10, 60),
+        "humidity": (0, 100),
+        "light_intensity": (0, 100),
+        "water_tank_level": (0, 100)
+    }
+
+    minimum, maximum = limits[rule.sensor]
+
+    if not minimum <= rule.threshold <= maximum:
+
+        raise HTTPException(
+            status_code=422,
+            detail="Threshold outside sensor range"
+        )
+
+    new_rule = AutomationRule(
+        **rule.model_dump()
+    )
+
+    db.add(new_rule)
+    db.commit()
+    db.refresh(new_rule)
+
+    run_automation(
+        db,
+        get_sensor_state()
+    )
+
+    return new_rule
+
+
+@app.patch("/rules/{rule_id}")
+def update_rule(
+    rule_id: int,
+    update: RuleStatus,
+    db: Session = Depends(get_db)
+):
+
+    rule = db.get(AutomationRule, rule_id)
+
+    if rule is None:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Rule not found"
+        )
+
+    rule.enabled = update.enabled
+
+    db.commit()
+    db.refresh(rule)
+
+    run_automation(
+        db,
+        get_sensor_state()
+    )
+
+    return rule
+
+
+@app.delete("/rules/{rule_id}")
+def delete_rule(
+    rule_id: int,
+    db: Session = Depends(get_db)
+):
+
+    rule = db.get(AutomationRule, rule_id)
+
+    if rule is None:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Rule not found"
+        )
+
+    db.delete(rule)
+    db.commit()
+
+    run_automation(
+        db,
+        get_sensor_state()
+    )
+
+    return {
+        "message": "Rule deleted successfully"
+    }

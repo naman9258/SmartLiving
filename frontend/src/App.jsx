@@ -1,4 +1,4 @@
-
+﻿
 import { useEffect, useState } from "react";
 
 import {
@@ -16,9 +16,11 @@ import {
   SlidersHorizontal,
   Power,
   RefreshCw,
+  Workflow,
 } from "lucide-react";
 
 import {
+  getAutomationStatus,
   getDashboard,
   getDevices,
   getSensors,
@@ -30,8 +32,16 @@ import {
 } from "./api";
 
 import VirtualHome from "./components/VirtualHome";
+import EnergyAnalytics from "./components/EnergyAnalytics";
 
+import WaterManagement from "./components/WaterManagement";
+import AutomationStudio from "./components/AutomationStudio";
+import BudgetPlanner from "./components/BudgetPlanner";
 import "./App.css";
+
+// ==========================================
+// DEVICE ICONS
+// ==========================================
 
 function DeviceIcon({ type }) {
   if (type === "fan") return <Fan size={26} />;
@@ -40,6 +50,10 @@ function DeviceIcon({ type }) {
 
   return <Lightbulb size={26} />;
 }
+
+// ==========================================
+// MAIN APPLICATION
+// ==========================================
 
 function App() {
   const [dashboard, setDashboard] = useState({});
@@ -50,7 +64,8 @@ function App() {
   const [connected, setConnected] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [automationEnabled, setAutomationEnabled] = useState(null);
+  const [automationEnabled, setAutomationEnabled] =
+    useState(null);
 
   // ==========================================
   // LOAD BACKEND DATA
@@ -71,6 +86,8 @@ function App() {
       setDraftSensors(s.data);
       setLogs(a.data);
 
+      const status = await getAutomationStatus();
+      setAutomationEnabled(status.data.automation_enabled);
       setConnected(true);
       setError("");
     } catch {
@@ -86,7 +103,7 @@ function App() {
   }, []);
 
   // ==========================================
-  // PERFORM BACKEND ACTIONS
+  // BACKEND ACTIONS
   // ==========================================
 
   async function performAction(action) {
@@ -106,7 +123,9 @@ function App() {
 
       await loadData();
     } catch {
-      setError("Action failed. Please check the backend.");
+      setError(
+        "Action failed. Please check the backend."
+      );
     } finally {
       setBusy(false);
     }
@@ -138,6 +157,10 @@ function App() {
       updateAutomation(enabled)
     );
   }
+
+  // ==========================================
+  // SAFETY ALERTS
+  // ==========================================
 
   const alerts = [
     sensors.gas_detected && "Gas leakage detected",
@@ -182,7 +205,17 @@ function App() {
             Smart Devices
           </a>
 
-          <a href="#simulation">
+          <a href="#energy">
+            <Zap size={20} />
+            Energy Analytics
+          </a>
+
+          <a href="#water"><Droplets size={20} />Water Management</a><a href="#automation">
+            <Workflow size={20} />
+            Automation Control
+          </a>
+
+          <a href="#rules"><Workflow size={20} />Automation Studio</a><a href="#simulation">
             <SlidersHorizontal size={20} />
             Simulation Lab
           </a>
@@ -192,7 +225,7 @@ function App() {
             Safety Centre
           </a>
 
-          <a href="#activity">
+          <a href="#budget"><Zap size={20} />Budget Planner</a><a href="#activity">
             <Activity size={20} />
             Activity Logs
           </a>
@@ -211,7 +244,7 @@ function App() {
 
       <main className="main-content">
 
-        {/* HEADER */}
+        {/* DASHBOARD HEADER */}
 
         <header id="dashboard" className="topbar">
           <div>
@@ -372,9 +405,20 @@ function App() {
           </div>
         </section>
 
+        {/* ENERGY ANALYTICS */}
+
+        <EnergyAnalytics devices={devices} />
+        <WaterManagement
+          devices={devices}
+          sensors={sensors}
+          onSensorChange={changeSensor}
+          onToggle={toggleDevice}
+          busy={busy || !connected}
+        />
+
         {/* AUTOMATION CONTROL */}
 
-        <section className="panel">
+        <section id="automation" className="panel">
           <div className="section-heading">
             <h2>Automation Control</h2>
 
@@ -385,6 +429,7 @@ function App() {
 
           <p>
             Status:{" "}
+
             <strong
               style={{
                 color:
@@ -420,21 +465,40 @@ function App() {
           </div>
 
           <div style={{ marginTop: "20px" }}>
-            <p>• Temperature above 30°C → Fan ON</p>
+            <p>
+              • Temperature above 30°C → Fan ON
+            </p>
 
-            <p>• Light intensity below 25% → Outdoor light ON</p>
+            <p>
+              • Light intensity below 25% → Outdoor light ON
+            </p>
 
-            <p>• Motion detected → Living room light ON</p>
+            <p>
+              • Motion detected → Living room light ON
+            </p>
 
-            <p>• Water tank below 20% → Water pump ON</p>
+            <p>
+              • Water tank below 20% → Water pump ON
+            </p>
 
-            <p>• Water tank at 90% or above → Water pump OFF</p>
+            <p>
+              • Water tank at 90% or above → Water pump OFF
+            </p>
 
-            <p>• Water leakage → Water pump OFF in automation mode</p>
+            <p>
+              • Water leakage → Water pump OFF in automation mode
+            </p>
           </div>
         </section>
 
         {/* SIMULATION LAB */}
+
+        <AutomationStudio
+          devices={devices}
+          sensors={sensors}
+          onRefresh={loadData}
+          busy={busy || !connected}
+        />
 
         <section id="simulation" className="panel">
           <div className="section-heading">
@@ -523,7 +587,7 @@ function App() {
             ))}
           </div>
 
-          {/* SENSOR EVENT BUTTONS */}
+          {/* SENSOR EVENTS */}
 
           <div className="event-buttons">
             {[
@@ -595,7 +659,9 @@ function App() {
               </h3>
 
               {!connected ? (
-                <p>Backend connection unavailable.</p>
+                <p>
+                  Backend connection unavailable.
+                </p>
               ) : alerts.length ? (
                 alerts.map((alert) => (
                   <p key={alert}>
@@ -652,6 +718,8 @@ function App() {
 
         {/* ACTIVITY HISTORY */}
 
+        <BudgetPlanner />
+
         <section id="activity" className="panel">
           <div className="section-heading">
             <h2>Recent Activity</h2>
@@ -703,8 +771,7 @@ function App() {
           <br />
           <br />
 
-          Developed by Naman Gupta, Aanya Sharma,
-          Suraj Sharma, Harshal and Vanshika.
+          Developed by Naman Gupta
         </footer>
       </main>
     </div>
@@ -712,3 +779,6 @@ function App() {
 }
 
 export default App;
+
+
+

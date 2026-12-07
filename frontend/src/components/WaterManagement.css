@@ -1,0 +1,248 @@
+
+.water-panel {
+  background: #131d2e;
+  border: 1px solid #253247;
+  border-radius: 18px;
+  padding: 25px;
+  margin-bottom: 30px;
+}
+
+.water-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.water-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.water-heading svg {
+  color: #38bdf8;
+}
+
+.water-heading p {
+  color: #94a3b8;
+  font-size: 14px;
+}
+
+.water-badge {
+  background: #19384d;
+  color: #7dd3fc;
+  font-size: 10px;
+  padding: 8px 12px;
+  border-radius: 7px;
+}
+
+.water-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  margin-bottom: 25px;
+}
+
+.water-stat {
+  background: #0e1727;
+  border: 1px solid #253247;
+  padding: 22px;
+  border-radius: 14px;
+}
+
+.water-stat svg {
+  color: #38bdf8;
+  margin-bottom: 15px;
+}
+
+.water-stat p {
+  color: #94a3b8;
+  font-size: 14px;
+}
+
+.water-stat h2 {
+  margin-bottom: 0;
+}
+
+.water-main {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 30px;
+  background: #0e1727;
+  border: 1px solid #253247;
+  padding: 25px;
+  border-radius: 15px;
+}
+
+.tank-container {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+}
+
+.tank-container > p {
+  color: #94a3b8;
+  font-size: 13px;
+  margin-top: 18px;
+}
+
+.tank-cap {
+  height: 16px;
+  width: 65px;
+  background: #527896;
+  border-radius: 5px 5px 0 0;
+}
+
+.large-tank {
+  width: 160px;
+  height: 260px;
+  background: #17293a;
+  border: 5px solid #527896;
+  border-radius: 25px;
+  position: relative;
+  overflow: hidden;
+}
+
+.large-tank-fill {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  background: linear-gradient(
+    #38bdf8,
+    #2563eb
+  );
+  transition: height 0.7s ease;
+}
+
+.tank-markings {
+  position: absolute;
+  inset: 10px auto 10px 8px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-size: 10px;
+  color: #dbeafe;
+}
+
+.tank-value {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  text-shadow: 0 2px 4px #0008;
+}
+
+.tank-value h1 {
+  font-size: 34px;
+  margin-bottom: 8px;
+}
+
+.tank-value p {
+  font-size: 12px;
+}
+
+.water-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.water-controls label {
+  font-size: 13px;
+  color: #94a3b8;
+}
+
+.water-controls input {
+  background: #162235;
+  color: white;
+  border: 1px solid #304056;
+  padding: 12px;
+  border-radius: 8px;
+  width: 100%;
+}
+
+.water-button,
+.leak-button {
+  padding: 12px;
+  border-radius: 8px;
+  background: #19384d;
+  color: #7dd3fc;
+  border: 1px solid #305771;
+}
+
+.water-button:hover {
+  background: #234d69;
+}
+
+.leak-button {
+  background: #352735;
+  border-color: #714454;
+  color: #fda4af;
+}
+
+.leak-active {
+  background: #682b36;
+  border-color: #ef4444;
+}
+
+.water-alert,
+.water-recommendation {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+  margin-top: 25px;
+  padding: 20px;
+  border-radius: 12px;
+}
+
+.water-alert {
+  color: #fda4af;
+  background: #48232d;
+  border: 1px solid #ef4444;
+}
+
+.water-recommendation {
+  color: #a7f3d0;
+  background: #173831;
+  border: 1px solid #34745e;
+}
+
+.water-recommendation svg,
+.water-alert svg {
+  flex-shrink: 0;
+}
+
+.water-recommendation p,
+.water-alert p {
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.water-disclaimer {
+  font-size: 12px;
+  color: #94a3b8;
+  margin-top: 20px;
+  margin-bottom: 0;
+}
+
+@media (max-width: 700px) {
+  .water-main {
+    grid-template-columns: 1fr;
+  }
+
+  .water-panel {
+    padding: 15px;
+  }
+}
+
+@media (max-width: 480px) {
+  .water-stats {
+    grid-template-columns: 1fr;
+  }
+}

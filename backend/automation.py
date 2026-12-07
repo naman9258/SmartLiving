@@ -1,6 +1,9 @@
 
 from datetime import datetime, timezone
+
 from models import Device
+from rules import execute_custom_rules
+
 
 automation_enabled = True
 activity_logs = []
@@ -68,10 +71,7 @@ def run_automation(db, sensors):
             sensors["motion_detected"]
         )
 
-        if sensors["water_leak"]:
-            set_device(db, "Water Pump", False)
-
-        elif sensors["water_tank_level"] < 20:
+        if sensors["water_tank_level"] < 20:
             set_device(db, "Water Pump", True)
 
         elif sensors["water_tank_level"] >= 90:
@@ -79,15 +79,42 @@ def run_automation(db, sensors):
 
         db.commit()
 
+        messages = execute_custom_rules(
+            db,
+            sensors
+        )
+
+        for message in messages:
+            add_log(message)
+
+    # Water safety takes priority over automation rules.
+
+    if (
+        sensors["water_leak"]
+        or sensors["water_tank_level"] >= 100
+    ):
+        set_device(db, "Water Pump", False)
+
+    db.commit()
+
     return {
         "automation_enabled": automation_enabled,
         "alerts": alerts,
-        "safety_status": "ALERT" if alerts else "NORMAL"
+        "safety_status": (
+            "ALERT" if alerts else "NORMAL"
+        )
     }
 
 
 def get_activity_logs():
     return activity_logs
+
+
+def get_automation_status():
+
+    return {
+        "automation_enabled": automation_enabled
+    }
 
 
 def set_automation_status(enabled):
@@ -97,8 +124,11 @@ def set_automation_status(enabled):
     automation_enabled = enabled
 
     add_log(
-        "Automation enabled" if enabled
+        "Automation enabled"
+        if enabled
         else "Automation disabled"
     )
 
-    return {"automation_enabled": automation_enabled}
+    return {
+        "automation_enabled": automation_enabled
+    }
