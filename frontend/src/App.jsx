@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+
 import {
   House,
   LayoutDashboard,
@@ -13,7 +14,6 @@ import {
   AlertTriangle,
   Activity,
   SlidersHorizontal,
-  Sun,
   Power,
   RefreshCw,
 } from "lucide-react";
@@ -26,18 +26,35 @@ import {
   updateDevice,
   updateSensors,
   resetSensors,
+  updateAutomation,
 } from "./api";
 
+import VirtualHome from "./components/VirtualHome";
+
 import "./App.css";
+
+function DeviceIcon({ type }) {
+  if (type === "fan") return <Fan size={26} />;
+  if (type === "ac") return <Wind size={26} />;
+  if (type === "pump") return <Droplets size={26} />;
+
+  return <Lightbulb size={26} />;
+}
 
 function App() {
   const [dashboard, setDashboard] = useState({});
   const [devices, setDevices] = useState([]);
   const [sensors, setSensors] = useState({});
+  const [draftSensors, setDraftSensors] = useState({});
   const [logs, setLogs] = useState([]);
   const [connected, setConnected] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [automationEnabled, setAutomationEnabled] = useState(null);
+
+  // ==========================================
+  // LOAD BACKEND DATA
+  // ==========================================
 
   async function loadData() {
     try {
@@ -51,12 +68,16 @@ function App() {
       setDashboard(d.data);
       setDevices(v.data);
       setSensors(s.data);
+      setDraftSensors(s.data);
       setLogs(a.data);
+
       setConnected(true);
       setError("");
     } catch {
       setConnected(false);
-      setError("Unable to connect to SmartLiving backend.");
+      setError(
+        "Unable to connect to SmartLiving backend. Make sure FastAPI is running."
+      );
     }
   }
 
@@ -64,11 +85,25 @@ function App() {
     loadData();
   }, []);
 
+  // ==========================================
+  // PERFORM BACKEND ACTIONS
+  // ==========================================
+
   async function performAction(action) {
     setBusy(true);
+    setError("");
 
     try {
-      await action();
+      const response = await action();
+
+      const automationStatus =
+        response?.data?.automation?.automation_enabled ??
+        response?.data?.automation_enabled;
+
+      if (typeof automationStatus === "boolean") {
+        setAutomationEnabled(automationStatus);
+      }
+
       await loadData();
     } catch {
       setError("Action failed. Please check the backend.");
@@ -78,6 +113,8 @@ function App() {
   }
 
   function toggleDevice(device) {
+    if (!device) return;
+
     performAction(() =>
       updateDevice(device.id, !device.is_on)
     );
@@ -89,24 +126,38 @@ function App() {
     );
   }
 
+  function changeDraftSensor(key, value) {
+    setDraftSensors((previous) => ({
+      ...previous,
+      [key]: value,
+    }));
+  }
+
+  function toggleAutomation(enabled) {
+    performAction(() =>
+      updateAutomation(enabled)
+    );
+  }
+
   const alerts = [
     sensors.gas_detected && "Gas leakage detected",
     sensors.smoke_detected && "Smoke detected",
     sensors.water_leak && "Water leakage detected",
   ].filter(Boolean);
 
-  function DeviceIcon({ type }) {
-    if (type === "fan") return <Fan size={26} />;
-    if (type === "ac") return <Wind size={26} />;
-    if (type === "pump") return <Droplets size={26} />;
-    return <Lightbulb size={26} />;
-  }
+  // ==========================================
+  // WEBSITE INTERFACE
+  // ==========================================
 
   return (
     <div className="app-layout">
+
+      {/* SIDEBAR */}
+
       <aside className="sidebar">
         <div className="brand">
           <House size={30} />
+
           <div>
             <h2>SmartLiving</h2>
             <small>Intelligent Home</small>
@@ -117,19 +168,33 @@ function App() {
 
         <nav>
           <a href="#dashboard">
-            <LayoutDashboard size={20} /> Dashboard
+            <LayoutDashboard size={20} />
+            Dashboard
           </a>
+
+          <a href="#virtual-home">
+            <House size={20} />
+            Virtual Home
+          </a>
+
           <a href="#devices">
-            <Lightbulb size={20} /> Smart Devices
+            <Lightbulb size={20} />
+            Smart Devices
           </a>
+
           <a href="#simulation">
-            <SlidersHorizontal size={20} /> Simulation Lab
+            <SlidersHorizontal size={20} />
+            Simulation Lab
           </a>
+
           <a href="#safety">
-            <ShieldCheck size={20} /> Safety Centre
+            <ShieldCheck size={20} />
+            Safety Centre
           </a>
+
           <a href="#activity">
-            <Activity size={20} /> Activity Logs
+            <Activity size={20} />
+            Activity Logs
           </a>
         </nav>
 
@@ -137,27 +202,41 @@ function App() {
           <span className="simulation-badge">
             SOFTWARE SIMULATION
           </span>
+
           <p>No physical hardware required.</p>
         </div>
       </aside>
 
+      {/* MAIN CONTENT */}
+
       <main className="main-content">
+
+        {/* HEADER */}
+
         <header id="dashboard" className="topbar">
           <div>
-            <p className="eyebrow">SMART HOME MANAGEMENT</p>
+            <p className="eyebrow">
+              SMART HOME MANAGEMENT
+            </p>
+
             <h1>Home Dashboard</h1>
-            <p>Monitor and manage your virtual home.</p>
+
+            <p>
+              Monitor and manage your virtual smart home.
+            </p>
           </div>
 
           <div className="header-actions">
             <span className={connected ? "online" : "offline"}>
-              {connected ? "● System Online" : "● Offline"}
+              {connected
+                ? "● System Online"
+                : "● Offline"}
             </span>
 
             <button
               className="icon-button"
               onClick={loadData}
-              aria-label="Refresh"
+              aria-label="Refresh dashboard"
               disabled={busy}
             >
               <RefreshCw size={20} />
@@ -165,45 +244,85 @@ function App() {
           </div>
         </header>
 
-        {error && <div className="error-banner">{error}</div>}
+        {/* ERROR MESSAGE */}
+
+        {error && (
+          <div className="error-banner">
+            {error}
+          </div>
+        )}
+
+        {/* DASHBOARD STATISTICS */}
 
         <section className="stats-grid">
           <div className="stat-card">
             <Thermometer />
+
             <p>Temperature</p>
-            <h2>{sensors.temperature ?? "--"}°C</h2>
+
+            <h2>
+              {sensors.temperature ?? "--"}°C
+            </h2>
+
             <small>Virtual room sensor</small>
           </div>
 
           <div className="stat-card">
             <Droplets />
+
             <p>Humidity</p>
-            <h2>{sensors.humidity ?? "--"}%</h2>
+
+            <h2>
+              {sensors.humidity ?? "--"}%
+            </h2>
+
             <small>Indoor environment</small>
           </div>
 
           <div className="stat-card">
             <Zap />
+
             <p>Current Power</p>
-            <h2>{dashboard.current_power_watts ?? 0} W</h2>
+
+            <h2>
+              {dashboard.current_power_watts ?? "--"} W
+            </h2>
+
             <small>Calculated appliance load</small>
           </div>
 
           <div className="stat-card">
             <Power />
+
             <p>Active Devices</p>
+
             <h2>
-              {dashboard.active_devices ?? 0}/
-              {dashboard.total_devices ?? 0}
+              {dashboard.active_devices ?? "--"}/
+              {dashboard.total_devices ?? "--"}
             </h2>
+
             <small>Virtual appliances</small>
           </div>
         </section>
 
+        {/* INTERACTIVE VIRTUAL HOUSE */}
+
+        <VirtualHome
+          devices={devices}
+          sensors={sensors}
+          onToggle={toggleDevice}
+          busy={busy || !connected}
+        />
+
+        {/* SMART DEVICES */}
+
         <section id="devices">
           <div className="section-heading">
             <h2>Smart Devices</h2>
-            <p>Manage appliances across your home.</p>
+
+            <p>
+              Manage appliances across your home.
+            </p>
           </div>
 
           <div className="device-grid">
@@ -216,14 +335,16 @@ function App() {
               >
                 <div className="device-top">
                   <div className="device-icon">
-                    <DeviceIcon type={device.device_type} />
+                    <DeviceIcon
+                      type={device.device_type}
+                    />
                   </div>
 
                   <button
                     className={`toggle ${
                       device.is_on ? "on" : ""
                     }`}
-                    disabled={busy}
+                    disabled={busy || !connected}
                     role="switch"
                     aria-checked={device.is_on}
                     aria-label={device.name}
@@ -234,10 +355,14 @@ function App() {
                 </div>
 
                 <h3>{device.name}</h3>
+
                 <p>{device.room}</p>
 
                 <div className="device-footer">
-                  <span>{device.power_watts} W rated</span>
+                  <span>
+                    {device.power_watts} W rated
+                  </span>
+
                   <strong>
                     {device.is_on ? "ON" : "OFF"}
                   </strong>
@@ -247,23 +372,124 @@ function App() {
           </div>
         </section>
 
+        {/* AUTOMATION CONTROL */}
+
+        <section className="panel">
+          <div className="section-heading">
+            <h2>Automation Control</h2>
+
+            <p>
+              Enable or disable automatic appliance control.
+            </p>
+          </div>
+
+          <p>
+            Status:{" "}
+            <strong
+              style={{
+                color:
+                  automationEnabled === true
+                    ? "#34d6ab"
+                    : "#94a3b8",
+              }}
+            >
+              {automationEnabled === null
+                ? "Not yet confirmed"
+                : automationEnabled
+                ? "Enabled"
+                : "Disabled"}
+            </strong>
+          </p>
+
+          <div className="event-buttons">
+            <button
+              className="apply-button"
+              disabled={busy || !connected}
+              onClick={() => toggleAutomation(true)}
+            >
+              Enable Automation
+            </button>
+
+            <button
+              className="event"
+              disabled={busy || !connected}
+              onClick={() => toggleAutomation(false)}
+            >
+              Disable Automation
+            </button>
+          </div>
+
+          <div style={{ marginTop: "20px" }}>
+            <p>• Temperature above 30°C → Fan ON</p>
+
+            <p>• Light intensity below 25% → Outdoor light ON</p>
+
+            <p>• Motion detected → Living room light ON</p>
+
+            <p>• Water tank below 20% → Water pump ON</p>
+
+            <p>• Water tank at 90% or above → Water pump OFF</p>
+
+            <p>• Water leakage → Water pump OFF in automation mode</p>
+          </div>
+        </section>
+
+        {/* SIMULATION LAB */}
+
         <section id="simulation" className="panel">
           <div className="section-heading">
             <h2>Simulation Lab</h2>
-            <p>Change virtual sensor readings to test automation.</p>
+
+            <p>
+              Change virtual sensor readings to test
+              intelligent automation.
+            </p>
           </div>
 
           <div className="sensor-grid">
             {[
-              ["temperature", "Temperature", 15, 45, "°C"],
-              ["humidity", "Humidity", 0, 100, "%"],
-              ["light_intensity", "Light Intensity", 0, 100, "%"],
-              ["water_tank_level", "Water Tank", 0, 100, "%"],
+              [
+                "temperature",
+                "Temperature",
+                15,
+                45,
+                "°C",
+              ],
+              [
+                "humidity",
+                "Humidity",
+                0,
+                100,
+                "%",
+              ],
+              [
+                "light_intensity",
+                "Light Intensity",
+                0,
+                100,
+                "%",
+              ],
+              [
+                "water_tank_level",
+                "Water Tank",
+                0,
+                100,
+                "%",
+              ],
             ].map(([key, label, min, max, unit]) => (
-              <div className="sensor-control" key={key}>
+              <div
+                className="sensor-control"
+                key={key}
+              >
                 <div className="sensor-label">
-                  <label htmlFor={key}>{label}</label>
-                  <strong>{sensors[key] ?? min}{unit}</strong>
+                  <label htmlFor={key}>
+                    {label}
+                  </label>
+
+                  <strong>
+                    {draftSensors[key] ?? "--"}
+                    {unit}
+                  </strong>
                 </div>
 
                 <input
@@ -271,25 +497,33 @@ function App() {
                   type="range"
                   min={min}
                   max={max}
-                  value={sensors[key] ?? min}
-                  onChange={(e) => {
-                    setSensors((previous) => ({
-                      ...previous,
-                      [key]: Number(e.target.value),
-                    }));
-                  }}
+                  value={draftSensors[key] ?? min}
+                  disabled={busy || !connected}
+                  onChange={(e) =>
+                    changeDraftSensor(
+                      key,
+                      Number(e.target.value)
+                    )
+                  }
                 />
 
                 <button
                   className="apply-button"
-                  disabled={busy}
-                  onClick={() => changeSensor(key, sensors[key])}
+                  disabled={busy || !connected}
+                  onClick={() =>
+                    changeSensor(
+                      key,
+                      draftSensors[key] ?? min
+                    )
+                  }
                 >
                   Apply Reading
                 </button>
               </div>
             ))}
           </div>
+
+          {/* SENSOR EVENT BUTTONS */}
 
           <div className="event-buttons">
             {[
@@ -300,83 +534,177 @@ function App() {
             ].map(([key, label]) => (
               <button
                 key={key}
-                disabled={busy}
-                className={sensors[key] ? "event active-event" : "event"}
-                onClick={() => changeSensor(key, !sensors[key])}
+                disabled={busy || !connected}
+                className={
+                  sensors[key]
+                    ? "event active-event"
+                    : "event"
+                }
+                onClick={() =>
+                  changeSensor(key, !sensors[key])
+                }
               >
-                {sensors[key] ? "Reset" : "Simulate"} {label}
+                {sensors[key]
+                  ? "Reset"
+                  : "Simulate"}{" "}
+                {label}
               </button>
             ))}
 
             <button
               className="reset-button"
-              disabled={busy}
-              onClick={() => performAction(resetSensors)}
+              disabled={busy || !connected}
+              onClick={() =>
+                performAction(resetSensors)
+              }
             >
               Reset Sensors
             </button>
           </div>
         </section>
 
-        <section id="safety" className="panel">
-          <h2>Safety Centre</h2>
+        {/* SAFETY CENTRE */}
 
-          <div className={alerts.length ? "safety alert" : "safety normal"}>
-            {alerts.length ? <AlertTriangle /> : <ShieldCheck />}
+        <section id="safety" className="panel">
+          <div className="section-heading">
+            <h2>Safety Centre</h2>
+
+            <p>
+              Monitor simulated household safety threats.
+            </p>
+          </div>
+
+          <div
+            className={
+              alerts.length || !connected
+                ? "safety alert"
+                : "safety normal"
+            }
+          >
+            {alerts.length || !connected
+              ? <AlertTriangle />
+              : <ShieldCheck />}
+
             <div>
               <h3>
-                {alerts.length
-                  ? "Safety alert detected"
+                {!connected
+                  ? "Safety Status Unavailable"
+                  : alerts.length
+                  ? "Safety Alert Detected"
                   : "All Systems Normal"}
               </h3>
 
-              {alerts.length ? (
+              {!connected ? (
+                <p>Backend connection unavailable.</p>
+              ) : alerts.length ? (
                 alerts.map((alert) => (
-                  <p key={alert}>{alert} — simulated</p>
+                  <p key={alert}>
+                    {alert} — simulated
+                  </p>
                 ))
               ) : (
-                <p>No active simulated safety threats.</p>
+                <p>
+                  No active simulated safety threats.
+                </p>
               )}
             </div>
           </div>
 
+          {/* WATER TANK MONITORING */}
+
           <div className="water-section">
             <div className="sensor-label">
               <span>Water Tank Level</span>
-              <strong>{sensors.water_tank_level ?? 0}%</strong>
+
+              <strong>
+                {sensors.water_tank_level ?? "--"}%
+              </strong>
             </div>
 
             <div className="progress-track">
               <div
                 className="progress-fill"
                 style={{
-                  width: `${sensors.water_tank_level ?? 0}%`,
+                  width: `${
+                    sensors.water_tank_level ?? 0
+                  }%`,
                 }}
               />
             </div>
+
+            <p
+              style={{
+                marginTop: "12px",
+                fontSize: "13px",
+                color: "#94a3b8",
+              }}
+            >
+              {!connected
+                ? "Water level unavailable"
+                : sensors.water_tank_level < 20
+                ? "Low water level"
+                : sensors.water_tank_level >= 90
+                ? "Water tank nearly full"
+                : "Water level normal"}
+            </p>
           </div>
         </section>
 
+        {/* ACTIVITY HISTORY */}
+
         <section id="activity" className="panel">
-          <h2>Recent Activity</h2>
+          <div className="section-heading">
+            <h2>Recent Activity</h2>
 
-          {logs.length === 0 && <p>No automation events yet.</p>}
+            <p>
+              Monitor automatic system actions.
+            </p>
+          </div>
 
-          {logs.slice(0, 10).map((log, index) => (
-            <div className="log-row" key={index}>
+          {logs.length === 0 && (
+            <p>No automation events yet.</p>
+          )}
+
+          {logs.slice(0, 15).map((log, index) => (
+            <div
+              className="log-row"
+              key={`${log.timestamp}-${index}`}
+            >
               <Activity size={18} />
+
               <div>
                 <p>{log.message}</p>
+
                 <small>
-                  {new Date(log.timestamp).toLocaleString()}
+                  {new Date(
+                    log.timestamp
+                  ).toLocaleString()}
                 </small>
               </div>
             </div>
           ))}
         </section>
 
+        {/* FOOTER */}
+
         <footer>
           SmartLiving © 2026 · Academic Software Prototype
+
+          <br />
+          <br />
+
+          Innovation and Design Thinking Lab (AID 151)
+
+          <br />
+          <br />
+
+          KCC Institute of Technology and Management
+
+          <br />
+          <br />
+
+          Developed by Naman Gupta, Aanya Sharma,
+          Suraj Sharma, Harshal and Vanshika.
         </footer>
       </main>
     </div>
